@@ -80,7 +80,7 @@ static DXGI_FORMAT DX_ToFormat(sgl_FramebufferFormat format)
         case sgl_FramebufferFormat_RGBA16F: return DXGI_FORMAT_R16G16B16A16_FLOAT;
         case sgl_FramebufferFormat_R8: return DXGI_FORMAT_R8_UNORM;
         case sgl_FramebufferFormat_RGBA8:
-        default: return DXGI_FORMAT_R8G8B8A8_UNORM;
+        default: return DXGI_FORMAT_B8G8R8A8_UNORM;
     }
 }
 
@@ -97,6 +97,7 @@ static void DX_CreateTargets(sgl_DXFramebuffer* self, sgl_Vec2i size)
     desc.SampleDesc.Count = 1;
     desc.Usage = D3D11_USAGE_DEFAULT;
     desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    desc.MiscFlags = D3D11_RESOURCE_MISC_SHARED;
 
     HRESULT hr = device->device->CreateTexture2D(&desc, nullptr, &self->texture);
     if (FAILED(hr))
