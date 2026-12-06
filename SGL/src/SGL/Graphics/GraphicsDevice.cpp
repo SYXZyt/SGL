@@ -222,6 +222,19 @@ sgl_BlendMode sgl_GraphicsDevice_GetBlendMode(sgl_GraphicsDevice* device) {
     return device->blendMode;
 }
 
+void sgl_GraphicsDevice_SetFillMode(sgl_GraphicsDevice* device, sgl_FillMode mode)
+{
+    if (mode != sgl_FillMode_SOLID && mode != sgl_FillMode_WIRE)
+        mode = sgl_FillMode_SOLID;
+
+    device->fillMode = mode;
+    device->vtable->SetFillMode(device, mode);
+}
+
+sgl_FillMode sgl_GraphicsDevice_GetFillMode(sgl_GraphicsDevice* device) {
+    return device->fillMode;
+}
+
 void sgl_GraphicsDevice_BindSceneTarget(sgl_GraphicsDevice* device) {
     sgl_Framebuffer_Bind(device->sceneFramebuffer);
 }

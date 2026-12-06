@@ -96,6 +96,10 @@ static void GLDevice_BindBackbuffer(sgl_GraphicsDevice* dev) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
+static void GLDevice_SetFillMode(sgl_GraphicsDevice* dev, sgl_FillMode mode) {
+    glPolygonMode(GL_FRONT_AND_BACK, mode == sgl_FillMode_WIRE ? GL_LINE : GL_FILL);
+}
+
 static void GLDevice_BeginFrame(sgl_GraphicsDevice* dev)
 {
     sgl_Framebuffer_Bind(dev->sceneFramebuffer);
@@ -299,6 +303,7 @@ static const sgl_GraphicsDeviceVTable gGlVTable =
     .SetScissor = &GLDevice_SetScissor,
     .BindBackbuffer = &GLDevice_BindBackbuffer,
     .SetBlendMode = &GLDevice_SetBlendMode,
+    .SetFillMode = &GLDevice_SetFillMode,
 
     .ImGui_Init = &GLDevice_ImGui_Init,
     .ImGui_Shutdown = &GLDevice_ImGui_Shutdown,

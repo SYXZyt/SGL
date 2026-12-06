@@ -16,7 +16,8 @@ struct sgl_PostProcess;
 struct sgl_Framebuffer;
 
 /// @brief How a draw's output is combined with what is already in the render target
-typedef enum sgl_BlendMode
+typedef uint8_t sgl_BlendMode;
+enum
 {
     sgl_BlendMode_ALPHA = 0,   // src * srcAlpha + dst * (1 - srcAlpha)
     sgl_BlendMode_ADDITIVE,    // src + dst
@@ -24,7 +25,15 @@ typedef enum sgl_BlendMode
     sgl_BlendMode_OPAQUE,      // src
     sgl_BlendMode_MAX,         // max(src, dst)
     sgl_BlendMode_COUNT,
-} sgl_BlendMode;
+};
+
+/// @brief How pixels should be filled in
+typedef uint8_t sgl_FillMode;
+enum
+{
+    sgl_FillMode_SOLID,
+    sgl_FillMode_WIRE,
+};
 
 struct sgl_GraphicsDevice;
 typedef struct sgl_GraphicsDeviceVTable sgl_sealed
@@ -43,6 +52,7 @@ typedef struct sgl_GraphicsDeviceVTable sgl_sealed
     void (*SetScissor)(struct sgl_GraphicsDevice* self, bool enabled, sgl_Vec2i position, sgl_Vec2i size);
     void (*BindBackbuffer)(struct sgl_GraphicsDevice* self);
     void (*SetBlendMode)(struct sgl_GraphicsDevice* self, sgl_BlendMode mode);
+    void (*SetFillMode)(struct sgl_GraphicsDevice* self, sgl_FillMode mode);
 
     void (*ImGui_Init)(struct sgl_GraphicsDevice* self);
     void (*ImGui_Shutdown)(struct sgl_GraphicsDevice* self);
@@ -64,6 +74,7 @@ typedef struct sgl_GraphicsDevice sgl_sealed
     uint32 height;
     int sceneScale;
     sgl_BlendMode blendMode;
+    sgl_FillMode fillMode;
     bool depthTestEnabled;
     bool depthWriteEnabled;
     bool vsync;
@@ -163,6 +174,16 @@ SGL_API extern void sgl_GraphicsDevice_SetVsync(sgl_GraphicsDevice* device, bool
 /// @param position The top-left screen coord
 /// @param size How large the scissor rect should be
 SGL_API extern void sgl_GraphicsDevice_SetScissor(sgl_GraphicsDevice* device, bool enabled, sgl_Vec2i position, sgl_Vec2i size);
+
+/// @brief Change what mode pixels are rasterised with
+/// @param device The device to use
+/// @param mode The fill mode
+SGL_API extern void sgl_GraphicsDevice_SetFillMode(sgl_GraphicsDevice* device, sgl_FillMode mode);
+
+/// @brief Get the current fill mode
+/// @param device The device to use
+/// @return The active fill mode
+SGL_API extern sgl_FillMode sgl_GraphicsDevice_GetFillMode(sgl_GraphicsDevice* device);
 
 /// @brief Change how subsequent draws are blended into the bound render target
 /// @param device The device to use

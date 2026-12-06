@@ -19,6 +19,7 @@ typedef struct sgl_DXDevice sgl_sealed
     ID3D11DepthStencilState* depthStencilReadOnlyState;
 
     ID3D11RasterizerState* rasterState;
+    ID3D11RasterizerState* rasterStateWireframe;
     ID3D11RasterizerState* postProState;
 
     ID3D11BlendState* spriteBlendState;

@@ -215,6 +215,12 @@ static void DXDevice_SetBlendMode(sgl_GraphicsDevice* dev, sgl_BlendMode mode)
     self->ctx->OMSetBlendState(self->blendStates[mode], blendFactor, 0xffffffff);
 }
 
+static void DXDevice_SetFillMode(sgl_GraphicsDevice* dev, sgl_FillMode mode)
+{
+    GetSelf;
+    self->ctx->RSSetState(mode == sgl_FillMode_WIRE ? self->rasterStateWireframe : self->rasterState);
+}
+
 static void DXDevice_BeginFrame(sgl_GraphicsDevice* dev)
 {
     GetSelf;
@@ -334,6 +340,7 @@ static void DXDevice_Destroy(sgl_GraphicsDevice* dev)
     TryRelease(self->depthStencilDisabledState);
     TryRelease(self->depthStencilReadOnlyState);
     TryRelease(self->rasterState);
+    TryRelease(self->rasterStateWireframe);
     TryRelease(self->postProState);
     for (ID3D11BlendState*& state : self->blendStates)
         TryRelease(state);
@@ -487,6 +494,7 @@ static const sgl_GraphicsDeviceVTable gDxVTable =
     .SetScissor = &DXDevice_SetScissor,
     .BindBackbuffer = &DXDevice_BindBackbuffer,
     .SetBlendMode = &DXDevice_SetBlendMode,
+    .SetFillMode = &DXDevice_SetFillMode,
 
     .ImGui_Init = &DXDevice_ImGui_Init,
     .ImGui_Shutdown = &DXDevice_ImGui_Shutdown,
@@ -557,6 +565,15 @@ sgl_DXDevice* sgl_DXDevice_Create(sgl_Window* window, sgl_VertexLayout* screenQu
 
     D3D11_RECT defaultScissor = { 0, 0, (LONG)device->base.width, (LONG)device->base.height };
     device->ctx->RSSetScissorRects(1, &defaultScissor);
+
+    raster.FillMode = D3D11_FILL_WIREFRAME;
+    hr = device->device->CreateRasterizerState(&raster, &device->rasterStateWireframe);
+    if (FAILED(hr))
+    {
+        ReportHRError("Failed to create wireframe rasteriser state", hr);
+        return device;
+    }
+    raster.FillMode = D3D11_FILL_SOLID;
 
     raster.CullMode = D3D11_CULL_NONE;
     hr = device->device->CreateRasterizerState(&raster, &device->postProState);
