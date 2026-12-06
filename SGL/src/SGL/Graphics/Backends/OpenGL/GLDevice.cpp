@@ -87,7 +87,7 @@ static void GLDevice_SetBlendMode(sgl_GraphicsDevice* dev, sgl_BlendMode mode)
         case sgl_BlendMode_ALPHA:
         default:
             glBlendEquation(GL_FUNC_ADD);
-            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ZERO);
+            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
             break;
     }
 }
