@@ -394,7 +394,7 @@ sgl_Mat4 sgl_Maths_Mat4_OrthographicGL(sgl_Vec2i screenSize, float zoom)
     float halfWidth = screenSize.width / 2.f * zoom;
     float halfHeight = screenSize.height / 2.f * zoom;
 
-    glm::mat4 ortho = glm::ortho(-halfWidth, halfWidth, halfHeight, -halfHeight, -1.f, 1.f);
+    glm::mat4 ortho = glm::ortho(-halfWidth, halfWidth, -halfHeight, halfHeight, -1.f, 1.f);
     return FromGLM(ortho);
 }
 

@@ -35,6 +35,16 @@ enum
     sgl_FillMode_WIRE,
 };
 
+/// @brief Which triangle faces should be discarded before rasterisation
+typedef uint8_t sgl_CullMode;
+enum
+{
+    sgl_CullMode_NONE,
+    sgl_CullMode_FRONT,
+    sgl_CullMode_BACK,
+    sgl_CullMode_COUNT,
+};
+
 struct sgl_GraphicsDevice;
 typedef struct sgl_GraphicsDeviceVTable sgl_sealed
 {
@@ -53,6 +63,7 @@ typedef struct sgl_GraphicsDeviceVTable sgl_sealed
     void (*BindBackbuffer)(struct sgl_GraphicsDevice* self);
     void (*SetBlendMode)(struct sgl_GraphicsDevice* self, sgl_BlendMode mode);
     void (*SetFillMode)(struct sgl_GraphicsDevice* self, sgl_FillMode mode);
+    void (*SetCullMode)(struct sgl_GraphicsDevice* self, sgl_CullMode mode);
 
     void (*ImGui_Init)(struct sgl_GraphicsDevice* self);
     void (*ImGui_Shutdown)(struct sgl_GraphicsDevice* self);
@@ -75,6 +86,7 @@ typedef struct sgl_GraphicsDevice sgl_sealed
     int sceneScale;
     sgl_BlendMode blendMode;
     sgl_FillMode fillMode;
+    sgl_CullMode cullMode;
     bool depthTestEnabled;
     bool depthWriteEnabled;
     bool vsync;
@@ -184,6 +196,16 @@ SGL_API extern void sgl_GraphicsDevice_SetFillMode(sgl_GraphicsDevice* device, s
 /// @param device The device to use
 /// @return The active fill mode
 SGL_API extern sgl_FillMode sgl_GraphicsDevice_GetFillMode(sgl_GraphicsDevice* device);
+
+/// @brief Change which triangle faces are culled before rasterisation
+/// @param device The device to use
+/// @param mode The cull mode
+SGL_API extern void sgl_GraphicsDevice_SetCullMode(sgl_GraphicsDevice* device, sgl_CullMode mode);
+
+/// @brief Get the current cull mode
+/// @param device The device to use
+/// @return The active cull mode
+SGL_API extern sgl_CullMode sgl_GraphicsDevice_GetCullMode(sgl_GraphicsDevice* device);
 
 /// @brief Change how subsequent draws are blended into the bound render target
 /// @param device The device to use

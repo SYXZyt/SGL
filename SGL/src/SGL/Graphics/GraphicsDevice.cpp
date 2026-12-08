@@ -235,6 +235,19 @@ sgl_FillMode sgl_GraphicsDevice_GetFillMode(sgl_GraphicsDevice* device) {
     return device->fillMode;
 }
 
+void sgl_GraphicsDevice_SetCullMode(sgl_GraphicsDevice* device, sgl_CullMode mode)
+{
+    if (mode >= sgl_CullMode_COUNT)
+        mode = sgl_CullMode_NONE;
+
+    device->cullMode = mode;
+    device->vtable->SetCullMode(device, mode);
+}
+
+sgl_CullMode sgl_GraphicsDevice_GetCullMode(sgl_GraphicsDevice* device) {
+    return device->cullMode;
+}
+
 void sgl_GraphicsDevice_BindSceneTarget(sgl_GraphicsDevice* device) {
     sgl_Framebuffer_Bind(device->sceneFramebuffer);
 }

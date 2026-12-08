@@ -21,6 +21,17 @@
 
 #define GetSelf sgl_DXDevice* self = (sgl_DXDevice*)dev
 
+static D3D11_CULL_MODE ToD3DCullMode(sgl_CullMode mode)
+{
+    switch (mode)
+    {
+        case sgl_CullMode_FRONT: return D3D11_CULL_FRONT;
+        case sgl_CullMode_BACK: return D3D11_CULL_BACK;
+        case sgl_CullMode_NONE:
+        default: return D3D11_CULL_NONE;
+    }
+}
+
 const char* BlitVertex =
 "struct VSInput\n"
 "{\n"
@@ -218,7 +229,13 @@ static void DXDevice_SetBlendMode(sgl_GraphicsDevice* dev, sgl_BlendMode mode)
 static void DXDevice_SetFillMode(sgl_GraphicsDevice* dev, sgl_FillMode mode)
 {
     GetSelf;
-    self->ctx->RSSetState(mode == sgl_FillMode_WIRE ? self->rasterStateWireframe : self->rasterState);
+    self->ctx->RSSetState(self->rasterStates[mode][dev->cullMode]);
+}
+
+static void DXDevice_SetCullMode(sgl_GraphicsDevice* dev, sgl_CullMode mode)
+{
+    GetSelf;
+    self->ctx->RSSetState(self->rasterStates[dev->fillMode][mode]);
 }
 
 static void DXDevice_BeginFrame(sgl_GraphicsDevice* dev)
@@ -311,7 +328,7 @@ static void DXDevice_EndFrame(sgl_GraphicsDevice* dev)
 
     ID3D11ShaderResourceView* nullSrv = nullptr;
     self->ctx->PSSetShaderResources(0, 1, &nullSrv);
-    self->ctx->RSSetState(self->rasterState);
+    self->ctx->RSSetState(self->rasterStates[dev->fillMode][dev->cullMode]);
 
     self->ctx->RSSetViewports(1, &fullViewport);
 
@@ -339,8 +356,9 @@ static void DXDevice_Destroy(sgl_GraphicsDevice* dev)
     TryRelease(self->depthStencilState);
     TryRelease(self->depthStencilDisabledState);
     TryRelease(self->depthStencilReadOnlyState);
-    TryRelease(self->rasterState);
-    TryRelease(self->rasterStateWireframe);
+    for (auto& fillModeStates : self->rasterStates)
+        for (ID3D11RasterizerState*& state : fillModeStates)
+            TryRelease(state);
     TryRelease(self->postProState);
     for (ID3D11BlendState*& state : self->blendStates)
         TryRelease(state);
@@ -495,6 +513,7 @@ static const sgl_GraphicsDeviceVTable gDxVTable =
     .BindBackbuffer = &DXDevice_BindBackbuffer,
     .SetBlendMode = &DXDevice_SetBlendMode,
     .SetFillMode = &DXDevice_SetFillMode,
+    .SetCullMode = &DXDevice_SetCullMode,
 
     .ImGui_Init = &DXDevice_ImGui_Init,
     .ImGui_Shutdown = &DXDevice_ImGui_Shutdown,
@@ -549,32 +568,32 @@ sgl_DXDevice* sgl_DXDevice_Create(sgl_Window* window, sgl_VertexLayout* screenQu
     device->ctx->RSSetViewports(1, &viewport);
 
     D3D11_RASTERIZER_DESC raster = {};
-    raster.FillMode = D3D11_FILL_SOLID;
-    raster.CullMode = D3D11_CULL_BACK;
     raster.FrontCounterClockwise = true;
     raster.ScissorEnable = TRUE;
 
-    hr = device->device->CreateRasterizerState(&raster, &device->rasterState);
-    if (FAILED(hr))
+    for (uint8 fillMode = 0; fillMode < 2; ++fillMode)
     {
-        ReportHRError("Failed to create rasteriser state", hr);
-        return device;
+        raster.FillMode = fillMode == sgl_FillMode_WIRE ? D3D11_FILL_WIREFRAME : D3D11_FILL_SOLID;
+
+        for (uint8 cullMode = 0; cullMode < sgl_CullMode_COUNT; ++cullMode)
+        {
+            raster.CullMode = ToD3DCullMode(cullMode);
+
+            hr = device->device->CreateRasterizerState(&raster, &device->rasterStates[fillMode][cullMode]);
+            if (FAILED(hr))
+            {
+                ReportHRError("Failed to create rasteriser state", hr);
+                return device;
+            }
+        }
     }
 
-    device->ctx->RSSetState(device->rasterState);
+    device->ctx->RSSetState(device->rasterStates[sgl_FillMode_SOLID][sgl_CullMode_NONE]);
 
     D3D11_RECT defaultScissor = { 0, 0, (LONG)device->base.width, (LONG)device->base.height };
     device->ctx->RSSetScissorRects(1, &defaultScissor);
 
-    raster.FillMode = D3D11_FILL_WIREFRAME;
-    hr = device->device->CreateRasterizerState(&raster, &device->rasterStateWireframe);
-    if (FAILED(hr))
-    {
-        ReportHRError("Failed to create wireframe rasteriser state", hr);
-        return device;
-    }
     raster.FillMode = D3D11_FILL_SOLID;
-
     raster.CullMode = D3D11_CULL_NONE;
     hr = device->device->CreateRasterizerState(&raster, &device->postProState);
 

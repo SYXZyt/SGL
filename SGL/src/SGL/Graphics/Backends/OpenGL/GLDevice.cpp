@@ -100,6 +100,18 @@ static void GLDevice_SetFillMode(sgl_GraphicsDevice* dev, sgl_FillMode mode) {
     glPolygonMode(GL_FRONT_AND_BACK, mode == sgl_FillMode_WIRE ? GL_LINE : GL_FILL);
 }
 
+static void GLDevice_SetCullMode(sgl_GraphicsDevice* dev, sgl_CullMode mode)
+{
+    if (mode == sgl_CullMode_NONE)
+    {
+        glDisable(GL_CULL_FACE);
+        return;
+    }
+
+    glEnable(GL_CULL_FACE);
+    glCullFace(mode == sgl_CullMode_FRONT ? GL_FRONT : GL_BACK);
+}
+
 static void GLDevice_BeginFrame(sgl_GraphicsDevice* dev)
 {
     sgl_Framebuffer_Bind(dev->sceneFramebuffer);
@@ -107,6 +119,9 @@ static void GLDevice_BeginFrame(sgl_GraphicsDevice* dev)
 
     dev->blendMode = sgl_BlendMode_ALPHA;
     GLDevice_SetBlendMode(dev, sgl_BlendMode_ALPHA);
+
+    // EndFrame disables face culling for the post-process blit, so it must be reasserted here.
+    GLDevice_SetCullMode(dev, dev->cullMode);
 }
 
 static void GLDevice_EndFrame(sgl_GraphicsDevice* dev)
@@ -304,6 +319,7 @@ static const sgl_GraphicsDeviceVTable gGlVTable =
     .BindBackbuffer = &GLDevice_BindBackbuffer,
     .SetBlendMode = &GLDevice_SetBlendMode,
     .SetFillMode = &GLDevice_SetFillMode,
+    .SetCullMode = &GLDevice_SetCullMode,
 
     .ImGui_Init = &GLDevice_ImGui_Init,
     .ImGui_Shutdown = &GLDevice_ImGui_Shutdown,
@@ -322,9 +338,7 @@ sgl_GLDevice* sgl_GLDevice_Create(sgl_Window* window)
 
     GLDevice_SetClearColour(&device->base, device->base.clearColour);
     glViewport(0, 0, device->base.width, device->base.height);
-    glEnable(GL_CULL_FACE);
-    glCullFace(GL_BACK);
-    glFrontFace(GL_CCW);
+    glDisable(GL_CULL_FACE);
 
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);

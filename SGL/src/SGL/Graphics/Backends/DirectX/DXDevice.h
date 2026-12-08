@@ -18,8 +18,7 @@ typedef struct sgl_DXDevice sgl_sealed
     ID3D11DepthStencilState* depthStencilDisabledState;
     ID3D11DepthStencilState* depthStencilReadOnlyState;
 
-    ID3D11RasterizerState* rasterState;
-    ID3D11RasterizerState* rasterStateWireframe;
+    ID3D11RasterizerState* rasterStates[2][sgl_CullMode_COUNT]; // indexed by [sgl_FillMode][sgl_CullMode]
     ID3D11RasterizerState* postProState;
 
     ID3D11BlendState* spriteBlendState;
