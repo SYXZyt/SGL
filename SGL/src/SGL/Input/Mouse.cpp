@@ -11,9 +11,12 @@ sgl_Mouse* sgl_Mouse_New(sgl_Window* window)
 
     std::memset(mouse->thisFrame, 0, sgl_MouseButton_Size);
     std::memset(mouse->lastFrame, 0, sgl_MouseButton_Size);
+    std::memset(mouse->injectedButtons, 0, sgl_MouseButton_Size);
 
     mouse->position = mouse->delta = sgl_Vec2_Zero;
-    mouse->scroll = sgl_Vec2_Zero;
+    mouse->scroll = mouse->injectedScrollAccum = sgl_Vec2_Zero;
+    mouse->hasInjectedPosition = false;
+    mouse->injectedPosition = sgl_Vec2_Zero;
 
     return mouse;
 }
@@ -28,11 +31,11 @@ void sgl_Mouse_Update(sgl_Mouse* mouse)
 
     float x, y;
     SDL_MouseButtonFlags flags = SDL_GetMouseState(&x, &y);
-    mouse->thisFrame[sgl_MouseButton_LEFT] = (flags & SDL_BUTTON_LMASK) != 0;
-    mouse->thisFrame[sgl_MouseButton_RIGHT] = (flags & SDL_BUTTON_RMASK) != 0;
-    mouse->thisFrame[sgl_MouseButton_MIDDLE] = (flags & SDL_BUTTON_MMASK) != 0;
+    mouse->thisFrame[sgl_MouseButton_LEFT] = ((flags & SDL_BUTTON_LMASK) != 0) || mouse->injectedButtons[sgl_MouseButton_LEFT];
+    mouse->thisFrame[sgl_MouseButton_RIGHT] = ((flags & SDL_BUTTON_RMASK) != 0) || mouse->injectedButtons[sgl_MouseButton_RIGHT];
+    mouse->thisFrame[sgl_MouseButton_MIDDLE] = ((flags & SDL_BUTTON_MMASK) != 0) || mouse->injectedButtons[sgl_MouseButton_MIDDLE];
 
-    mouse->position = sgl_Vec2_New_ScalarXY(x, y);
+    mouse->position = mouse->hasInjectedPosition ? mouse->injectedPosition : sgl_Vec2_New_ScalarXY(x, y);
 
     float dx, dy;
     SDL_GetRelativeMouseState(&dx, &dy);
@@ -41,6 +44,28 @@ void sgl_Mouse_Update(sgl_Mouse* mouse)
     // We can't sample scroll directly since it comes from a window event
     mouse->scroll = mouse->window->pendingScroll;
     mouse->window->pendingScroll = sgl_Vec2_Zero;
+
+    mouse->scroll.x += mouse->injectedScrollAccum.x;
+    mouse->scroll.y += mouse->injectedScrollAccum.y;
+    mouse->injectedScrollAccum = sgl_Vec2_Zero;
+}
+
+void sgl_Mouse_InjectButton(sgl_Mouse* mouse, sgl_MouseButton btn, bool down)
+{
+    if (btn < sgl_MouseButton_Size)
+        mouse->injectedButtons[btn] = down;
+}
+
+void sgl_Mouse_InjectPosition(sgl_Mouse* mouse, sgl_Vec2 position)
+{
+    mouse->hasInjectedPosition = true;
+    mouse->injectedPosition = position;
+}
+
+void sgl_Mouse_InjectScroll(sgl_Mouse* mouse, sgl_Vec2 scrollDelta)
+{
+    mouse->injectedScrollAccum.x += scrollDelta.x;
+    mouse->injectedScrollAccum.y += scrollDelta.y;
 }
 
 bool sgl_Mouse_IsButtonDown(sgl_Mouse* mouse, sgl_MouseButton btn)

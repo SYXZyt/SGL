@@ -10,6 +10,7 @@ typedef struct sgl_Keyboard sgl_sealed
 {
     bool thisFrame[(size_t)sgl_Key_COUNT];
     bool lastFrame[(size_t)sgl_Key_COUNT];
+    bool injected[(size_t)sgl_Key_COUNT];
     sgl_Window* window;
 } sgl_Keyboard;
 
@@ -39,5 +40,11 @@ SGL_API extern bool sgl_Keyboard_IsKeyUp(sgl_Keyboard* kb, sgl_Key key);
 /// @param kb The keyboard to use
 /// @param key The key to check
 SGL_API extern bool sgl_Keyboard_IsKeyPressed(sgl_Keyboard* kb, sgl_Key key);
+
+/// @brief Inject a key state merged with the real OS keyboard state on the next update
+/// @param kb The keyboard to use
+/// @param key The key to set
+/// @param down True if the key should read as held until injected again with false
+SGL_API extern void sgl_Keyboard_InjectKey(sgl_Keyboard* kb, sgl_Key key, bool down);
 
 SGL_END

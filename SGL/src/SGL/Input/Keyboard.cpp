@@ -11,6 +11,7 @@ sgl_Keyboard* sgl_Keyboard_New(sgl_Window* window)
 
     std::memset(kb->thisFrame, 0, sgl_Key_COUNT);
     std::memset(kb->lastFrame, 0, sgl_Key_COUNT);
+    std::memset(kb->injected, 0, sgl_Key_COUNT);
 
     return kb;
 }
@@ -24,7 +25,14 @@ void sgl_Keyboard_Update(sgl_Keyboard* kb)
     std::memcpy(kb->lastFrame, kb->thisFrame, sgl_Key_COUNT);
 
     const bool* keys = (const bool*)SDL_GetKeyboardState(nullptr);
-    std::memcpy(kb->thisFrame, keys, sgl_Key_COUNT);
+    for (int i = 0; i < sgl_Key_COUNT; ++i)
+        kb->thisFrame[i] = keys[i] || kb->injected[i];
+}
+
+void sgl_Keyboard_InjectKey(sgl_Keyboard* kb, sgl_Key key, bool down)
+{
+    if (key >= 0 && key < sgl_Key_COUNT)
+        kb->injected[key] = down;
 }
 
 bool sgl_Keyboard_IsKeyDown(sgl_Keyboard* kb, sgl_Key key)
