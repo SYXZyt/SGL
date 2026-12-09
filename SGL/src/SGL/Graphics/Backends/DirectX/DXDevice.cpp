@@ -536,6 +536,8 @@ sgl_DXDevice* sgl_DXDevice_Create(sgl_Window* window, sgl_VertexLayout* screenQu
     device->base.width = window->screenSize.width;
     device->base.height = window->screenSize.height;
     device->base.vtable = &gDxVTable;
+    device->base.cullMode = sgl_CullMode_NONE;
+    device->base.fillMode = sgl_FillMode_SOLID;
     device->boundTextureCount = 0;
 
     DXGI_SWAP_CHAIN_DESC swapDesc = {};

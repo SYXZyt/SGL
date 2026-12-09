@@ -42,9 +42,9 @@ sgl_Window* sgl_Window_Create(sgl_EngineConfig cfg)
     window->screenSize = {{{ (int)cfg.width, (int)cfg.height }}};
     window->halfScreenSize = sgl_Vec2i_Div_Scalar(window->screenSize, 2);
 
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
     window->window = SDL_CreateWindow(cfg.title, cfg.width, cfg.height, (cfg.resizable ? SDL_WINDOW_RESIZABLE : 0) | SDL_WINDOW_OPENGL);
 

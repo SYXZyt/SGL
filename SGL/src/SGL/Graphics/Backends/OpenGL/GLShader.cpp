@@ -2,6 +2,7 @@
 #include <SGL/Util/Memory.h>
 #include <glad/glad.h>
 #include <SGL/Util/Error.h>
+#include <SGL/Util/Logger.h>
 #include <SGL/Graphics/Backends/OpenGL/OpenGLThreadSync.h>
 
 #define GetSelf sgl_GLShader* self = (sgl_GLShader*)shr;
@@ -51,7 +52,25 @@ static void GLInitialise(sgl_Shader* shr)
     glAttachShader(self->shaderId, fragment);
 
     glLinkProgram(self->shaderId);
+
+    int linkSuccess = 0;
+    glGetProgramiv(self->shaderId, GL_LINK_STATUS, &linkSuccess);
+    if (!linkSuccess)
+    {
+        glGetProgramInfoLog(self->shaderId, 512, nullptr, infoLog);
+        std::string message = std::string("Shader program failed to link:\n") + infoLog;
+        SGL_REPORT_ERROR(message.c_str());
+    }
+
     glValidateProgram(self->shaderId);
+
+    int validateSuccess = 0;
+    glGetProgramiv(self->shaderId, GL_VALIDATE_STATUS, &validateSuccess);
+    if (!validateSuccess)
+    {
+        glGetProgramInfoLog(self->shaderId, 512, nullptr, infoLog);
+        sgl_LogWarning((std::string("Shader program failed validation:\n") + infoLog).c_str());
+    }
 
     glDeleteShader(vertex);
     glDeleteShader(fragment);

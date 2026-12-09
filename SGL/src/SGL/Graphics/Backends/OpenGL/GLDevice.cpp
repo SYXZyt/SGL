@@ -117,6 +117,8 @@ static void GLDevice_BeginFrame(sgl_GraphicsDevice* dev)
     sgl_Framebuffer_Bind(dev->sceneFramebuffer);
     sgl_Framebuffer_Clear(dev->sceneFramebuffer, dev->clearColour);
 
+    glDisable(GL_SCISSOR_TEST);
+
     dev->blendMode = sgl_BlendMode_ALPHA;
     GLDevice_SetBlendMode(dev, sgl_BlendMode_ALPHA);
 
@@ -215,7 +217,7 @@ static void GLDevice_DrawInstanced(sgl_GraphicsDevice* dev, sgl_VertexArray* va,
     sgl_VertexArray_Bind(va);
 
     for (size_t i = 0; i < textureCount; ++i)
-        sgl_Texture_Bind(textures[i], (uint32)i);
+        sgl_Texture_Bind(textures[i], (uint32)(bufferCount + i));
 
     for (size_t i = 0; i < bufferCount; ++i)
         sgl_UniformBuffer_Bind(buffers[i], (uint32)i);
@@ -232,7 +234,7 @@ static void GLDevice_Draw(sgl_GraphicsDevice* dev, sgl_VertexArray* va, sgl_Shad
     sgl_VertexArray_Bind(va);
 
     for (size_t i = 0; i < textureCount; ++i)
-        sgl_Texture_Bind(textures[i], (uint32)i);
+        sgl_Texture_Bind(textures[i], (uint32)(bufferCount + i));
 
     for (size_t i = 0; i < bufferCount; ++i)
         sgl_UniformBuffer_Bind(buffers[i], (uint32)i);
@@ -335,6 +337,8 @@ sgl_GLDevice* sgl_GLDevice_Create(sgl_Window* window)
     device->base.width = window->screenSize.width;
     device->base.height = window->screenSize.height;
     device->base.vtable = &gGlVTable;
+    device->base.cullMode = sgl_CullMode_NONE;
+    device->base.fillMode = sgl_FillMode_SOLID;
 
     GLDevice_SetClearColour(&device->base, device->base.clearColour);
     glViewport(0, 0, device->base.width, device->base.height);
