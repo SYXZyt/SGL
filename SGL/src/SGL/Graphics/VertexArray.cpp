@@ -182,6 +182,13 @@ void sgl_VertexArray_AddTriIndices(sgl_VertexArray* va, uint32 i0, uint32 i1, ui
     sgl_VertexArray_AddIndex(va, i2);
 }
 
+void sgl_VertexArray_Clear(sgl_VertexArray* va)
+{
+    // We only set the count to 0. The allocated buffer doesn't change
+    va->indexCount = 0;
+    va->vertexCount = 0;
+}
+
 void sgl_VertexArray_SetInstances(sgl_VertexArray* va, byte* instances, uint32 instanceCount)
 {
     if (va->instanceSize == 0)

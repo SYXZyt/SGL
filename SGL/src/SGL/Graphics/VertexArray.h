@@ -131,10 +131,14 @@ SGL_API extern void sgl_VertexArray_SetInstances(sgl_VertexArray* va, byte* inst
 SGL_API extern void sgl_VertexArray_AddInstance(sgl_VertexArray* va, void* instance);
 
 /// @brief Add the indices for a tri
-/// @param va The bufer to use
+/// @param va The buffer to use
 /// @param i0 Index 0
 /// @param i1 Index 1
 /// @param i2 Index 2
 SGL_API extern void sgl_VertexArray_AddTriIndices(sgl_VertexArray* va, uint32 i0, uint32 i1, uint32 i2);
+
+/// @brief Clears all vertex and index data
+/// @param va The buffer to use
+SGL_API extern void sgl_VertexArray_Clear(sgl_VertexArray* va);
 
 SGL_END
