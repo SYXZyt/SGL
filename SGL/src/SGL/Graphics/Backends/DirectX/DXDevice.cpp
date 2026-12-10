@@ -349,6 +349,8 @@ static void DXDevice_Destroy(sgl_GraphicsDevice* dev)
 
     sgl_Framebuffer_Destroy(dev->sceneFramebuffer);
 
+    TryRelease(self->infoQueue);
+    TryRelease(self->annotation);
     TryRelease(self->backBufferRtv);
     TryRelease(self->ctx);
     TryRelease(self->device);
@@ -556,6 +558,13 @@ sgl_DXDevice* sgl_DXDevice_Create(sgl_Window* window, sgl_VertexLayout* screenQu
         ReportHRError("Failed to create device and swapchain", hr);
         return device;
     }
+
+    // Info queue only exists on a debug device (D3D11_CREATE_DEVICE_DEBUG); stays null otherwise.
+    // ID3DUserDefinedAnnotation is implemented by the device context, not the device.
+    device->infoQueue = nullptr;
+    device->annotation = nullptr;
+    device->device->QueryInterface(IID_PPV_ARGS(&device->infoQueue));
+    device->ctx->QueryInterface(IID_PPV_ARGS(&device->annotation));
 
     RecreateBackbuffer(device);
 

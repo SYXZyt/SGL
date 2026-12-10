@@ -115,7 +115,17 @@ add_library(SGL SHARED
     src/SGL/Graphics/Model.cpp
     src/SGL/Graphics/Sampler.h
     src/SGL/Graphics/Sampler.cpp
- "src/SGL/Graphics/Backends/OpenGL/GLSampler.h" "src/SGL/Graphics/Backends/OpenGL/GLSampler.cpp" "src/SGL/Graphics/Backends/DirectX/DXSampler.h" "src/SGL/Graphics/Backends/DirectX/DXSampler.cpp")
+    src/SGL/Graphics/Backends/OpenGL/GLSampler.h
+    src/SGL/Graphics/Backends/OpenGL/GLSampler.cpp
+    src/SGL/Graphics/Backends/DirectX/DXSampler.h
+    src/SGL/Graphics/Backends/DirectX/DXSampler.cpp
+    src/SGL/Debugging.h
+    src/SGL/Graphics/Backends/DirectX/DXDebugging.h
+    src/SGL/Graphics/Backends/DirectX/DXDebugging.cpp
+    src/SGL/Graphics/Backends/OpenGL/GLDebugging.h
+    src/SGL/Graphics/Backends/OpenGL/GLDebugging.cpp
+    src/SGL/Debugging.cpp
+)
 
 include(CMake/Dependencies.cmake)
 

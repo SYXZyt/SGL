@@ -2,6 +2,7 @@
 #ifdef SGL_DIRECTX
 #include <SGL/Graphics/GraphicsDevice.h>
 #include <d3d11.h>
+#include <d3d11_1.h>
 
 SGL_BEGIN
 
@@ -23,6 +24,9 @@ typedef struct sgl_DXDevice sgl_sealed
 
     ID3D11BlendState* spriteBlendState;
     ID3D11BlendState* blendStates[sgl_BlendMode_COUNT];
+
+    ID3D11InfoQueue* infoQueue;
+    ID3DUserDefinedAnnotation* annotation;
 
     sgl_Shader* blitShader;
 
