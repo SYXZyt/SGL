@@ -259,7 +259,10 @@ static void GLDevice_SetScissor(sgl_GraphicsDevice* dev, bool enabled, sgl_Vec2i
 
     glEnable(GL_SCISSOR_TEST);
 
-    GLint flippedY = (GLint)dev->height - (position.y + size.height);
+    GLint viewport[4];
+    glGetIntegerv(GL_VIEWPORT, viewport);
+
+    GLint flippedY = viewport[1] + viewport[3] - (position.y + size.height);
     glScissor(position.x, flippedY, size.width, size.height);
 }
 
