@@ -76,6 +76,7 @@ sgl_GraphicsDevice* sgl_GraphicsDevice_Create(sgl_Window* window)
 
     device->depthTestEnabled = true;
     device->depthWriteEnabled = true;
+    device->effectsApplied = false;
 
     device->screenQuadLayout = screenQuadLayout;
     device->screenQuad = sgl_VertexArray_Create(device, sizeof(PP_Vertex), device->screenQuadLayout, 0);
@@ -107,12 +108,8 @@ sgl_GraphicsDevice* sgl_GraphicsDevice_Create(sgl_Window* window)
 
 void sgl_GraphicsDevice_Destroy(sgl_GraphicsDevice* device)
 {
-    std::vector<sgl_PostProcess*>* effectList = (std::vector<sgl_PostProcess*>*)device->vecPtr;
-
-    for (sgl_PostProcess* effect : *effectList)
-        sgl_PostProcess_Destroy(effect);
-
-    sgl::Memory::Delete(effectList);
+    // Effects belong to whoever created them, and are destroyed by them
+    sgl::Memory::Delete((std::vector<sgl_PostProcess*>*)device->vecPtr);
 
     sgl_VertexLayout_Destroy(device->screenQuadLayout);
     sgl_VertexArray_Destroy(device->screenQuad); // base creates it so base should also destroy it
@@ -148,8 +145,21 @@ void sgl_GraphicsDevice_BeginFrame(sgl_GraphicsDevice* device) {
     device->vtable->BeginFrame(device);
 }
 
+void sgl_GraphicsDevice_ApplyEffects(sgl_GraphicsDevice* device)
+{
+    if (device->effectsApplied)
+        return;
+
+    device->vtable->ApplyEffects(device);
+    device->effectsApplied = true;
+
+    sgl_Framebuffer_Bind(sgl_GraphicsDevice_GetOutputFramebuffer(device));
+}
+
 void sgl_GraphicsDevice_EndFrame(sgl_GraphicsDevice* device) {
+    sgl_GraphicsDevice_ApplyEffects(device);
     device->vtable->EndFrame(device);
+    device->effectsApplied = false;
 }
 
 void sgl_GraphicsDevice_SwapBuffer(sgl_GraphicsDevice* device) {
@@ -168,6 +178,23 @@ void sgl_GraphicsDevice_AddEffect(sgl_GraphicsDevice* device, sgl_PostProcess* e
 {
     auto& effects = GetEffectList(device->vecPtr);
     effects.push_back(effect);
+}
+
+void sgl_GraphicsDevice_RemoveEffect(sgl_GraphicsDevice* device, sgl_PostProcess* effect)
+{
+    auto& effects = GetEffectList(device->vecPtr);
+    std::erase(effects, effect);
+}
+
+sgl_Framebuffer* sgl_GraphicsDevice_GetOutputFramebuffer(sgl_GraphicsDevice* device)
+{
+    auto& effects = GetEffectList(device->vecPtr);
+
+    for (auto it = effects.rbegin(); it != effects.rend(); ++it)
+        if (sgl_PostProcess_GetEnabled(*it))
+            return sgl_PostProcess_GetTarget(*it);
+
+    return device->sceneFramebuffer;
 }
 
 size_t sgl_GraphicsDevice_GetEffects(sgl_GraphicsDevice* device, sgl_PostProcess*** outEffects)

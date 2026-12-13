@@ -53,6 +53,7 @@ typedef struct sgl_GraphicsDeviceVTable sgl_sealed
     void (*SetDepthWriteEnabled)(struct sgl_GraphicsDevice* self, bool enabled);
     void (*Resize)(struct sgl_GraphicsDevice* self, sgl_Vec2i newSize);
     void (*BeginFrame)(struct sgl_GraphicsDevice* self);
+    void (*ApplyEffects)(struct sgl_GraphicsDevice* self);
     void (*EndFrame)(struct sgl_GraphicsDevice* self);
     void (*Destroy)(struct sgl_GraphicsDevice* self);
     void (*SwapBuffer)(struct sgl_GraphicsDevice* self);
@@ -90,6 +91,7 @@ typedef struct sgl_GraphicsDevice sgl_sealed
     bool depthTestEnabled;
     bool depthWriteEnabled;
     bool vsync;
+    bool effectsApplied; // Set by sgl_GraphicsDevice_ApplyEffects, cleared by sgl_GraphicsDevice_EndFrame
 } sgl_GraphicsDevice;
 
 /// @brief Create a new graphics device. This is thread unsafe and must be called on the main thread
@@ -130,7 +132,14 @@ SGL_API extern bool sgl_GraphicsDevice_GetDepthWriteEnabled(sgl_GraphicsDevice* 
 /// @param device The device to use
 SGL_API extern void sgl_GraphicsDevice_BeginFrame(sgl_GraphicsDevice* device);
 
-/// @brief End a frame. All draws calls must be before this
+/// @brief Run the post processing effects on the scene, then bind the framebuffer holding the result
+/// (sgl_GraphicsDevice_GetOutputFramebuffer) so anything drawn before sgl_GraphicsDevice_EndFrame, such as ImGui, goes on
+/// top of the effects rather than through them. Optional: EndFrame applies them itself if this wasn't called
+/// @param device The device to use
+SGL_API extern void sgl_GraphicsDevice_ApplyEffects(sgl_GraphicsDevice* device);
+
+/// @brief End a frame: applies the effects (unless sgl_GraphicsDevice_ApplyEffects already did) and draws the result to
+/// the back buffer. All draws calls must be before this
 /// @param device The device to use
 SGL_API extern void sgl_GraphicsDevice_EndFrame(sgl_GraphicsDevice* device);
 
@@ -159,10 +168,21 @@ SGL_API extern void sgl_GraphicsDevice_Draw(sgl_GraphicsDevice* device, struct s
 /// @param instanceCount How many instances to draw
 SGL_API extern void sgl_GraphicsDevice_DrawInstanced(sgl_GraphicsDevice* device, struct sgl_VertexArray* va, struct sgl_Shader* shader, struct sgl_Texture** textures, size_t textureCount, struct sgl_UniformBuffer** buffers, size_t count, uint32 instanceCount);
 
-/// @brief Add a new post processing effect
+/// @brief Add a new post processing effect, run after those already added. The device doesn't take ownership: remove the
+/// effect (sgl_GraphicsDevice_RemoveEffect) before destroying it
 /// @param device The device to use
 /// @param effect The effect to add
 SGL_API extern void sgl_GraphicsDevice_AddEffect(sgl_GraphicsDevice* device, struct sgl_PostProcess* effect);
+
+/// @brief Stop running a post processing effect. Does nothing if it wasn't added
+/// @param device The device to use
+/// @param effect The effect to remove
+SGL_API extern void sgl_GraphicsDevice_RemoveEffect(sgl_GraphicsDevice* device, struct sgl_PostProcess* effect);
+
+/// @brief The framebuffer holding the finished frame before it's presented: the target of the last enabled effect, or the
+/// scene target when no effect is enabled. Its contents are valid after sgl_GraphicsDevice_EndFrame
+/// @param device The device to use
+SGL_API extern struct sgl_Framebuffer* sgl_GraphicsDevice_GetOutputFramebuffer(sgl_GraphicsDevice* device);
 
 /// @brief Get all of the loaded post processing effects
 /// @param device The device to use

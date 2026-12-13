@@ -256,10 +256,60 @@ static void DXDevice_BindBackbuffer(sgl_GraphicsDevice* dev)
     self->ctx->OMSetRenderTargets(1, &self->backBufferRtv, nullptr);
 }
 
+static void DXDevice_ApplyEffects(sgl_GraphicsDevice* dev)
+{
+    GetSelf;
+
+    self->ctx->OMSetBlendState(nullptr, nullptr, 0xffffffff);
+    self->ctx->RSSetState(self->postProState);
+
+    sgl_PostProcess** effects;
+    size_t effectCount = sgl_GraphicsDevice_GetEffects(dev, &effects);
+
+    sgl_Texture* currentTexture = sgl_Framebuffer_GetTexture(dev->sceneFramebuffer);
+    sgl_Vec2i sceneSize = sgl_Framebuffer_GetSize(dev->sceneFramebuffer);
+
+    // Effects run at the scene's resolution, so the result is scaled up to the window the same way the plain scene is
+    D3D11_VIEWPORT effectViewport =
+    {
+        .Width = (FLOAT)sceneSize.width,
+        .Height = (FLOAT)sceneSize.height,
+        .MinDepth = 0.0f,
+        .MaxDepth = 1.0f,
+    };
+
+    self->ctx->RSSetViewports(1, &effectViewport);
+
+    for (size_t i = 0; i < effectCount; ++i)
+    {
+        sgl_PostProcess* effect = effects[i];
+
+        if (!sgl_PostProcess_GetEnabled(effect))
+            continue;
+
+        sgl_PostProcess_OnResize(effect);
+        sgl_PostProcess_Bind(effect);
+
+        uint32 frameSlot = sgl_PostProcess_GetFrameTextureSlot(effect);
+        sgl_Texture_Bind(currentTexture, frameSlot);
+
+        sgl_VertexArray_Bind(dev->screenQuad);
+
+        self->ctx->Draw(dev->screenQuad->vertexCount, 0);
+
+        // Unbound so the next effect can render into this texture
+        ID3D11ShaderResourceView* nullSrv = nullptr;
+        self->ctx->PSSetShaderResources(frameSlot, 1, &nullSrv);
+
+        currentTexture = sgl_PostProcess_GetTexture(effect);
+    }
+}
+
 static void DXDevice_EndFrame(sgl_GraphicsDevice* dev)
 {
     GetSelf;
 
+    // Anything drawn since the effects (ImGui) set its own state, so set the blit's again
     self->ctx->OMSetBlendState(nullptr, nullptr, 0xffffffff);
     self->ctx->RSSetState(self->postProState);
 
@@ -271,40 +321,12 @@ static void DXDevice_EndFrame(sgl_GraphicsDevice* dev)
         .MaxDepth = 1.0f,
     };
 
-    self->ctx->RSSetViewports(1, &fullViewport);
-
-    sgl_PostProcess** effects;
-    size_t effectCount = sgl_GraphicsDevice_GetEffects(dev, &effects);
-
-    sgl_Texture* currentTexture = sgl_Framebuffer_GetTexture(dev->sceneFramebuffer);
-    bool ranEffect = false;
-
-    for (size_t i = 0; i < effectCount; ++i)
-    {
-        sgl_PostProcess* effect = effects[i];
-
-        if (!sgl_PostProcess_GetEnabled(effect))
-            continue;
-
-        sgl_PostProcess_Bind(effect);
-        sgl_Texture_Bind(currentTexture, 0);
-
-        sgl_VertexArray_Bind(dev->screenQuad);
-
-        self->ctx->Draw(dev->screenQuad->vertexCount, 0);
-
-        ID3D11ShaderResourceView* nullSrv = nullptr;
-        self->ctx->PSSetShaderResources(0, 1, &nullSrv);
-
-        currentTexture = sgl_PostProcess_GetTexture(effect);
-        ranEffect = true;
-    }
+    sgl_Texture* currentTexture = sgl_Framebuffer_GetTexture(sgl_GraphicsDevice_GetOutputFramebuffer(dev));
+    sgl_Vec2i sceneSize = sgl_Framebuffer_GetSize(dev->sceneFramebuffer);
 
     dev->vtable->BindBackbuffer(dev);
 
-    if (!ranEffect)
     {
-        sgl_Vec2i sceneSize = sgl_Framebuffer_GetSize(dev->sceneFramebuffer);
         int scale = dev->sceneScale < 1 ? 1 : dev->sceneScale;
 
         D3D11_VIEWPORT blitViewport =
@@ -505,6 +527,7 @@ static const sgl_GraphicsDeviceVTable gDxVTable =
     .SetDepthWriteEnabled = &DXDevice_SetDepthWriteEnabled,
     .Resize = &DXDevice_Resize,
     .BeginFrame = &DXDevice_BeginFrame,
+    .ApplyEffects = &DXDevice_ApplyEffects,
     .EndFrame = &DXDevice_EndFrame,
     .Destroy = &DXDevice_Destroy,
     .SwapBuffer = &DXDevice_SwapBuffer,

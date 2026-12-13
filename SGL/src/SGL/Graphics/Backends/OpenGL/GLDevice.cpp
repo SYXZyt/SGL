@@ -126,21 +126,25 @@ static void GLDevice_BeginFrame(sgl_GraphicsDevice* dev)
     GLDevice_SetCullMode(dev, dev->cullMode);
 }
 
-static void GLDevice_EndFrame(sgl_GraphicsDevice* dev)
+// Leaves blending off and culling/depth testing disabled: GLDevice_EndFrame restores them after the blit
+static void GLDevice_ApplyEffects(sgl_GraphicsDevice* dev)
 {
     sgl_PostProcess** effects;
     size_t effectCount = sgl_GraphicsDevice_GetEffects(dev, &effects);
 
     sgl_Framebuffer* currentFramebuffer = dev->sceneFramebuffer;
-    bool ranEffect = false;
+    sgl_Vec2i sceneSize = sgl_Framebuffer_GetSize(dev->sceneFramebuffer);
 
     glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
 
-    dev->blendMode = sgl_BlendMode_ALPHA;
-    GLDevice_SetBlendMode(dev, sgl_BlendMode_ALPHA);
+    // Effects replace their target outright (as on DirectX, which binds no blend state here): blending would mix the
+    // frame with whatever the never-cleared target held, scaled by the frame's alpha
+    dev->blendMode = sgl_BlendMode_OPAQUE;
+    GLDevice_SetBlendMode(dev, sgl_BlendMode_OPAQUE);
 
-    glViewport(0, 0, (GLsizei)dev->width, (GLsizei)dev->height);
+    // Effects run at the scene's resolution, so the result is scaled up to the window the same way the plain scene is
+    glViewport(0, 0, (GLsizei)sceneSize.width, (GLsizei)sceneSize.height);
 
     for (size_t i = 0; i < effectCount; ++i)
     {
@@ -149,15 +153,21 @@ static void GLDevice_EndFrame(sgl_GraphicsDevice* dev)
         if (!sgl_PostProcess_GetEnabled(effect))
             continue;
 
+        sgl_PostProcess_OnResize(effect);
         sgl_PostProcess_Bind(effect);
         sgl_VertexArray_Bind(dev->screenQuad);
-        sgl_Texture_Bind(sgl_Framebuffer_GetTexture(currentFramebuffer), 0);
+        // Slang ignores register() on GLSL and numbers bindings in declaration order, so this isn't always unit 0
+        sgl_Texture_Bind(sgl_Framebuffer_GetTexture(currentFramebuffer), sgl_PostProcess_GetFrameTextureSlot(effect));
 
         glDrawArrays(GL_TRIANGLES, 0, dev->screenQuad->vertexCount);
 
         currentFramebuffer = sgl_PostProcess_GetTarget(effect);
-        ranEffect = true;
     }
+}
+
+static void GLDevice_EndFrame(sgl_GraphicsDevice* dev)
+{
+    sgl_Framebuffer* currentFramebuffer = sgl_GraphicsDevice_GetOutputFramebuffer(dev);
 
     sgl_Vec2i sourceSize = sgl_Framebuffer_GetSize(currentFramebuffer);
     gluint sourceFbo = ((sgl_GLFramebuffer*)currentFramebuffer)->fbo;
@@ -167,7 +177,6 @@ static void GLDevice_EndFrame(sgl_GraphicsDevice* dev)
 
     int destX0 = 0, destY0 = 0, destX1 = dev->width, destY1 = dev->height;
 
-    if (!ranEffect)
     {
         int scale = dev->sceneScale < 1 ? 1 : dev->sceneScale;
         int scaledWidth = sourceSize.width * scale;
@@ -314,6 +323,7 @@ static const sgl_GraphicsDeviceVTable gGlVTable =
     .SetDepthWriteEnabled = &GLDevice_SetDepthWriteEnabled,
     .Resize = &GLDevice_Resize,
     .BeginFrame = &GLDevice_BeginFrame,
+    .ApplyEffects = &GLDevice_ApplyEffects,
     .EndFrame = &GLDevice_EndFrame,
     .Destroy = &GLDevice_Destroy,
     .SwapBuffer = &GLDevice_SwapBuffer,
